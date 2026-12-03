@@ -7,8 +7,10 @@ plugins {
 }
 
 /**
- * Las credenciales nunca se escriben en el código ni se suben al repositorio:
- * se leen de `local.properties` (ignorado por git) y se exponen vía BuildConfig.
+ * Las credenciales nunca se escriben en el código ni se suben al repositorio.
+ * Los secretos (DISCOGS_TOKEN, GEMINI_API_KEY) van en `~/.gradle/gradle.properties`,
+ * fuera del proyecto. Cada valor se busca, por orden, en `local.properties`, en las
+ * propiedades de Gradle y en las variables de entorno, y se expone vía BuildConfig.
  */
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
@@ -16,7 +18,10 @@ val localProperties = Properties().apply {
 }
 
 fun secret(key: String, default: String = ""): String =
-    (localProperties.getProperty(key) ?: System.getenv(key) ?: default).trim()
+    (localProperties.getProperty(key)
+        ?: providers.gradleProperty(key).orNull
+        ?: System.getenv(key)
+        ?: default).trim()
 
 android {
     namespace = "com.example.snapspin"
